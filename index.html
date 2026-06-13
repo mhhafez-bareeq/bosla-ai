@@ -635,7 +635,7 @@ function sampleRows(){
    The API endpoint that generates answers. For Azure Static Web Apps the
    API lives at the same address under /api/ask, so this is pre-set below.
    Leave empty to use built-in analytics only. See the publish guide.      */
-const BOSLA_AI_BACKEND = "";
+const BOSLA_AI_BACKEND = "/api/ask";
 
 function backendURL(){
   try{ return (window.localStorage && localStorage.getItem("bosla_backend")) || BOSLA_AI_BACKEND || ""; }
