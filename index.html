@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bosla AI — Decision Intelligence</title>
+<script src="xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy:#0B2545; --navy2:#102f55; --blue:#13569E; --steel:#2E75B6;
+    --light:#E8EEF5; --lighter:#F4F7FB; --grey:#5A6470; --line:#D8E1EC;
+    --green:#1f9d6b; --amber:#e0992a; --red:#d1495b; --ink:#1F2733;
+    --needle:#d1495b; --bg:#eef2f7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+  .topbar{display:flex;align-items:center;gap:16px;background:var(--navy);color:#fff;padding:10px 20px;position:sticky;top:0;z-index:50}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:bold;font-size:19px;letter-spacing:.5px}
+  .brand small{font-weight:normal;color:#9fb4cc;font-size:11px;letter-spacing:1.5px;display:block;margin-top:-3px}
+  .topspacer{flex:1}
+  .pill{background:#ffffff18;border:1px solid #ffffff33;border-radius:20px;padding:6px 12px;font-size:12px;display:flex;align-items:center;gap:8px;cursor:pointer}
+  .pill:hover{background:#ffffff28}
+  .ai-toggle{display:flex;align-items:center;gap:8px}
+  .switch{width:38px;height:20px;background:#ffffff33;border-radius:20px;position:relative;transition:.2s}
+  .switch.on{background:var(--green)}
+  .knob{width:16px;height:16px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:.2s}
+  .switch.on .knob{left:20px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#7d8a99;display:inline-block}
+  .dot.green{background:#37d39b}.dot.amber{background:#ffc05a}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 24px}
+  /* upload */
+  .hero{text-align:center;padding:40px 20px 10px}
+  .hero h1{font-size:30px;color:var(--navy);margin:0 0 8px}
+  .hero p{color:var(--grey);font-size:15px;max-width:640px;margin:0 auto 4px}
+  .drop{margin:26px auto;max-width:680px;background:#fff;border:2px dashed #b9cbe0;border-radius:16px;padding:44px 24px;text-align:center;transition:.15s;cursor:pointer}
+  .drop.over{border-color:var(--blue);background:#eff5fc}
+  .drop .big{font-size:17px;color:var(--navy);font-weight:bold;margin-bottom:6px}
+  .drop .sm{color:var(--grey);font-size:13px}
+  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--blue);color:#fff;border:none;border-radius:9px;padding:11px 20px;font-size:14px;font-weight:bold;cursor:pointer}
+  .btn:hover{background:#0f4684}
+  .btn.ghost{background:#fff;color:var(--blue);border:1.5px solid #cdddee}
+  .btn.ghost:hover{background:#f1f6fc}
+  .row-btns{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+  .feat{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:880px;margin:34px auto 0}
+  .feat .f{background:#fff;border:1px solid var(--line);border-radius:11px;padding:15px;text-align:left}
+  .feat .f .ic{font-size:18px}
+  .feat .f .t{font-weight:bold;color:var(--navy);font-size:13.5px;margin:6px 0 3px}
+  .feat .f .d{color:var(--grey);font-size:12px}
+  /* config bar */
+  .cfg{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:11px 14px;margin-bottom:16px;flex-wrap:wrap}
+  .cfg .file{font-weight:bold;color:var(--navy);font-size:13.5px}
+  .cfg .meta{color:var(--grey);font-size:12px}
+  .cfg .sel{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--grey)}
+  .cfg select{border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:12.5px;background:#fff;max-width:170px}
+  .cfg .spacer{flex:1}
+  /* tabs */
+  .tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  .tabs a{padding:9px 16px;cursor:pointer;font-size:13.5px;color:var(--grey);border-bottom:3px solid transparent;font-weight:bold}
+  .tabs a.active{color:var(--navy);border-bottom-color:var(--blue)}
+  .tabs a:hover{color:var(--navy)}
+  .tab{display:none}.tab.active{display:block;animation:fade .2s}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  /* kpis + cards */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:11px;padding:14px}
+  .kpi .lbl{font-size:11px;color:var(--grey);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .val{font-size:23px;font-weight:bold;color:var(--navy);margin-top:5px}
+  .kpi .sub{font-size:11.5px;color:var(--grey);margin-top:3px}
+  .cols{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-bottom:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:16px}
+  .card h3{margin:0 0 2px;font-size:14px;color:var(--navy)}
+  .card .cap{color:var(--grey);font-size:11.5px;margin-bottom:10px}
+  .full{grid-column:1/-1}
+  /* insights */
+  .insight{background:linear-gradient(180deg,#fbfdff,#f3f8ff);border:1px solid #d4e3f3;border-left:5px solid var(--blue);border-radius:11px;padding:14px 16px;margin-bottom:13px}
+  .insight .tag{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:bold;letter-spacing:.5px;color:var(--blue);background:#e2eefb;padding:3px 9px;border-radius:12px;text-transform:uppercase}
+  .insight.warn{border-left-color:var(--amber)}.insight.warn .tag{color:#9a6a14;background:#fbf0db}
+  .insight.good{border-left-color:var(--green)}.insight.good .tag{color:#177b52;background:#e1f4ea}
+  .insight .h{font-weight:bold;color:var(--navy);margin:8px 0 3px;font-size:14px}
+  .insight .d{font-size:13px}
+  .insight .rec{margin-top:8px;font-size:12.5px;color:#15603f;background:#e7f6ef;border-radius:8px;padding:7px 11px}
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--grey);background:var(--lighter);position:sticky;top:0}
+  td.num,th.num{text-align:right}
+  .tablewrap{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .bar-c{position:relative}
+  /* chat */
+  .chat-wrap{display:flex;gap:16px}
+  .chat{flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;height:540px}
+  .chat-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px;font-weight:bold;color:var(--navy)}
+  .msgs{flex:1;overflow-y:auto;padding:16px}
+  .msg{margin-bottom:13px;max-width:92%}
+  .msg.u{margin-left:auto}
+  .msg .who{font-size:10.5px;color:var(--grey);margin-bottom:3px}
+  .msg.u .who{text-align:right}
+  .bubble{padding:11px 14px;border-radius:12px;font-size:13px;white-space:pre-wrap;line-height:1.55}
+  .msg.u .bubble{background:var(--navy);color:#fff;border-bottom-right-radius:3px}
+  .msg.a .bubble{background:var(--lighter);border:1px solid var(--line);border-bottom-left-radius:3px}
+  .msg.a .bubble b{color:var(--navy)}
+  .chat-in{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+  .chat-in input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+  .chat-in button{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:0 18px;font-weight:bold;cursor:pointer}
+  .sugg{width:264px;flex-shrink:0}
+  .sugg .card{padding:13px}
+  .sugg .q{padding:9px 11px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:12.5px;background:var(--lighter)}
+  .sugg .q:hover{border-color:var(--steel);background:#eaf2fb}
+  .note{font-size:11px;color:var(--grey);margin-top:6px}
+  .banner{background:#fff7e6;border:1px solid #f0d9a8;color:#8a5a12;border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:14px;display:none}
+  .typing span{width:6px;height:6px;background:#9fb0c2;border-radius:50%;display:inline-block;margin:0 1px;animation:bl 1s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+  .legend{display:flex;gap:14px;font-size:11.5px;color:var(--grey);margin-top:8px;flex-wrap:wrap}
+  .legend i{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:middle}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="17" fill="none" stroke="#5fa8e8" stroke-width="2.4"/>
+      <circle cx="20" cy="20" r="2.4" fill="#fff"/>
+      <polygon points="20,7 24,20 20,18 16,20" fill="#d1495b"/>
+      <polygon points="20,33 16,20 20,22 24,20" fill="#e8eef5"/>
+    </svg>
+    <div>BOSLA AI<small>DECISION INTELLIGENCE</small></div>
+  </div>
+  <div class="topspacer"></div>
+  <span class="pill" id="newFileBtn" style="display:none">↻ New file</span>
+  <span class="pill" id="aiStatus" title="How Ask Bosla generates answers">
+    <span class="dot" id="aiDot"></span>
+    <span id="aiLabel">AI: Built-in</span>
+  </span>
+</div>
+
+<!-- UPLOAD VIEW -->
+<div id="uploadView" class="wrap">
+  <div class="hero">
+    <h1>Turn your spreadsheet into decisions</h1>
+    <p>Drop in any Excel or CSV file. Bosla AI reads it, builds your dashboards and KPIs automatically, finds the insights that matter, and lets you ask questions in plain language.</p>
+    <p style="font-style:italic;color:#8696a8">A single intelligent layer between your business data and your decisions.</p>
+  </div>
+  <div class="drop" id="drop">
+    <div class="big">⬆ Drop your Excel or CSV file here</div>
+    <div class="sm">or click to browse — .xlsx, .xls, .csv (your data never leaves your computer)</div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden">
+  </div>
+  <div class="row-btns">
+    <button class="btn ghost" id="sampleBtn">▦ Load sample data</button>
+  </div>
+  <div class="feat">
+    <div class="f"><div class="ic">📊</div><div class="t">Auto dashboards</div><div class="d">KPIs, trends and breakdowns built from your columns — no setup.</div></div>
+    <div class="f"><div class="ic">✦</div><div class="t">AI insights</div><div class="d">Real findings: leaders, laggards, concentration, trends and risks.</div></div>
+    <div class="f"><div class="ic">💬</div><div class="t">Ask in plain language</div><div class="d">“What’s my top product?” — answered from your data.</div></div>
+    <div class="f"><div class="ic">🔒</div><div class="t">Private & offline</div><div class="d">Runs in your browser. Optional local open-source AI.</div></div>
+  </div>
+</div>
+
+<!-- ANALYZE VIEW -->
+<div id="analyzeView" class="wrap hidden">
+  <div class="cfg">
+    <div>
+      <div class="file" id="fileName">data.csv</div>
+      <div class="meta" id="fileMeta">0 rows · 0 columns</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="sel">Measure <select id="selMeasure"></select></div>
+    <div class="sel">Group by <select id="selCategory"></select></div>
+    <div class="sel">Date <select id="selDate"></select></div>
+  </div>
+  <div class="banner" id="liveBanner"></div>
+  <div class="tabs" id="tabs">
+    <a data-tab="dash" class="active">Dashboard</a>
+    <a data-tab="insights">AI Insights</a>
+    <a data-tab="ask">Ask Bosla</a>
+    <a data-tab="data">Data</a>
+  </div>
+  <div id="tab-dash" class="tab active"></div>
+  <div id="tab-insights" class="tab"></div>
+  <div id="tab-ask" class="tab"></div>
+  <div id="tab-data" class="tab"></div>
+</div>
+
+<script>
+/* ============================================================
+   BOSLA AI — real-data analytics engine
+   ============================================================ */
+const state = { rows:[], schema:[], roles:{measure:null,category:null,date:null},
+                fileName:"", liveAI:false, connected:false, model:"llama3.2", tab:"dash" };
+
+/* ---------- parsing ---------- */
+function parseNum(v){
+  if(v==null) return NaN;
+  if(typeof v==="number") return v;
+  if(v instanceof Date) return NaN;
+  let s=String(v).trim();
+  if(s==="") return NaN;
+  s=s.replace(/[, ]/g,"").replace(/[^0-9.\-eE]/g,"");
+  if(s===""||s==="-"||s===".") return NaN;
+  const n=Number(s);
+  return isFinite(n)?n:NaN;
+}
+function looksDate(v){
+  if(v instanceof Date) return !isNaN(v);
+  if(typeof v!=="string") return false;
+  const s=v.trim();
+  if(!/[\/\-]/.test(s) && !/[a-zA-Z]/.test(s)) return false;
+  if(/^\d+(\.\d+)?$/.test(s)) return false;
+  const d=new Date(s);
+  return !isNaN(d.getTime());
+}
+function toDate(v){
+  if(v instanceof Date) return isNaN(v)?null:v;
+  if(typeof v==="string"){ const d=new Date(v); return isNaN(d.getTime())?null:d; }
+  return null;
+}
+function inferType(values){
+  const ne=values.filter(v=>v!=null && String(v).trim()!=="");
+  if(!ne.length) return "category";
+  let dc=0,nc=0;
+  for(const v of ne){ if(looksDate(v)) dc++; else if(isFinite(parseNum(v))) nc++; }
+  if(dc/ne.length>=0.7) return "date";
+  if(nc/ne.length>=0.7) return "number";
+  return "category";
+}
+function parseDelimited(text, delim){
+  // strip BOM
+  text=text.replace(/^﻿/,"");
+  const rows=[]; let row=[],cell="",q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; }
+      else cell+=c;
+    } else {
+      if(c==='"') q=true;
+      else if(c===delim){ row.push(cell); cell=""; }
+      else if(c==='\n'){ row.push(cell); rows.push(row); row=[]; cell=""; }
+      else if(c==='\r'){ /* ignore */ }
+      else cell+=c;
+    }
+  }
+  if(cell!==""||row.length){ row.push(cell); rows.push(row); }
+  if(!rows.length) return [];
+  const headers=rows[0].map((h,i)=>String(h).trim()||("Column "+(i+1)));
+  const out=[];
+  for(let r=1;r<rows.length;r++){
+    if(rows[r].length===1 && rows[r][0]==="") continue;
+    const o={};
+    headers.forEach((h,i)=>{ o[h]= rows[r][i]!==undefined ? rows[r][i] : null; });
+    out.push(o);
+  }
+  return out;
+}
+
+/* ---------- schema & roles ---------- */
+const MEASURE_RE=/revenue|sales|amount|total|value|profit|margin|cost|price|qty|quantity|units|count|spend|gmv|income|net|gross|balance|score/i;
+const CAT_RE=/branch|region|category|product|dept|department|name|segment|channel|city|country|type|store|customer|team|status|stage|owner|group|class|sku|item/i;
+const DATE_RE=/date|month|period|day|year|time|quarter|week/i;
+
+function buildSchema(rows){
+  const cols={};
+  rows.forEach(r=>Object.keys(r).forEach(k=>{cols[k]=true;}));
+  return Object.keys(cols).map(name=>{
+    const vals=rows.map(r=>r[name]);
+    const type=inferType(vals);
+    const distinct=new Set(vals.filter(v=>v!=null&&String(v).trim()!=="").map(v=>String(v))).size;
+    return {name,type,distinct};
+  });
+}
+function pickRoles(schema, rows){
+  const nums=schema.filter(c=>c.type==="number");
+  const cats=schema.filter(c=>c.type==="category");
+  const dates=schema.filter(c=>c.type==="date");
+  // measure
+  let measure=null;
+  const namedMeasure=nums.find(c=>MEASURE_RE.test(c.name));
+  if(namedMeasure) measure=namedMeasure.name;
+  else if(nums.length){
+    let best=null,bestSum=-1;
+    nums.forEach(c=>{ const s=rows.reduce((a,r)=>a+(isFinite(parseNum(r[c.name]))?Math.abs(parseNum(r[c.name])):0),0); if(s>bestSum){bestSum=s;best=c.name;} });
+    measure=best;
+  }
+  // date
+  let date=null;
+  const namedDate=dates.find(c=>DATE_RE.test(c.name));
+  date = namedDate? namedDate.name : (dates[0]?dates[0].name:null);
+  // category: distinct 2..60, prefer named
+  const usable=cats.filter(c=>c.distinct>=2 && c.distinct<=Math.max(60, rows.length*0.6));
+  let category=null;
+  const namedCat=usable.find(c=>CAT_RE.test(c.name));
+  if(namedCat) category=namedCat.name;
+  else if(usable.length){ category=usable.sort((a,b)=>a.distinct-b.distinct)[0].name; }
+  else if(cats.length){ category=cats.sort((a,b)=>a.distinct-b.distinct)[0].name; }
+  return {measure,category,date};
+}
+
+/* ---------- aggregation ---------- */
+function sumBy(rows, key, measure){
+  const m=new Map();
+  rows.forEach(r=>{
+    const k = r[key]==null||String(r[key]).trim()===""? "(blank)" : String(r[key]);
+    const v = parseNum(r[measure]);
+    if(!isFinite(v)) return;
+    m.set(k,(m.get(k)||0)+v);
+  });
+  return [...m.entries()].map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
+}
+function monthKey(v){
+  const d=toDate(v); if(!d) return null;
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+function trendByDate(rows, dateField, measure){
+  const m=new Map();
+  rows.forEach(r=>{
+    const k=monthKey(r[dateField]); if(!k) return;
+    const v=parseNum(r[measure]); if(!isFinite(v)) return;
+    m.set(k,(m.get(k)||0)+v);
+  });
+  return [...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1).map(([k,v])=>({k,v}));
+}
+function colSum(rows, name){ return rows.reduce((a,r)=>{const v=parseNum(r[name]);return a+(isFinite(v)?v:0);},0); }
+function colAvg(rows, name){ const vals=rows.map(r=>parseNum(r[name])).filter(isFinite); return vals.length? vals.reduce((a,b)=>a+b,0)/vals.length : NaN; }
+
+/* ---------- formatting ---------- */
+function fmtN(n){ if(n==null||!isFinite(n)) return "—"; const a=Math.abs(n);
+  if(a>=1e9) return (n/1e9).toFixed(2)+"B"; if(a>=1e6) return (n/1e6).toFixed(2)+"M";
+  if(a>=1e3) return (n/1e3).toFixed(1)+"K"; return (Math.round(n*100)/100).toLocaleString(); }
+function fmtFull(n){ return isFinite(n)? n.toLocaleString(undefined,{maximumFractionDigits:2}) : "—"; }
+function pct(a,b){ return b? Math.round(a/b*1000)/10 : 0; }
+function esc(s){ return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+/* ---------- insights ---------- */
+function computeInsights(rows, roles){
+  const out=[]; const {measure,category,date}=roles;
+  if(!measure) { out.push({type:"plain",h:"No numeric measure detected",d:"Bosla AI couldn’t find a number column to total. Pick one in the Measure selector above to unlock KPIs and insights."}); return out; }
+  const total=colSum(rows,measure);
+  out.push({type:"good",tag:"Overview",h:`Total ${measure}: ${fmtFull(total)}`,
+    d:`Across ${rows.length.toLocaleString()} records, the combined ${measure} is ${fmtFull(total)} (average ${fmtFull(colAvg(rows,measure))} per record).`});
+  if(category){
+    const g=sumBy(rows,category,measure);
+    if(g.length){
+      const top=g[0], share=pct(top.v,total);
+      out.push({type:"plain",tag:"Leader",h:`${esc(top.k)} leads ${category}`,
+        d:`${esc(top.k)} accounts for ${fmtFull(top.v)} of ${measure} — ${share}% of the total — the highest of ${g.length} ${category} values.`,
+        rec: share>=40? `High concentration: ${esc(top.k)} alone drives ${share}% of ${measure}. Consider whether this dependence is a risk worth diversifying.`:null});
+      const top3=g.slice(0,3).reduce((a,b)=>a+b.v,0), c3=pct(top3,total);
+      if(g.length>3) out.push({type: c3>=60?"warn":"plain",tag:"Concentration",h:`Top 3 ${category} = ${c3}% of ${measure}`,
+        d:`${g.slice(0,3).map(x=>esc(x.k)).join(", ")} together account for ${fmtFull(top3)} (${c3}%) of total ${measure}.`,
+        rec: c3>=60? `A small number of ${category} values carry most of the business — monitor them closely and protect those relationships.`:null});
+      const bottom=g[g.length-1];
+      out.push({type:"warn",tag:"Laggard",h:`${esc(bottom.k)} is the lowest ${category}`,
+        d:`${esc(bottom.k)} contributes only ${fmtFull(bottom.v)} of ${measure} (${pct(bottom.v,total)}% of total) — the weakest of the group.`,
+        rec:`Review ${esc(bottom.k)}: is it underperforming, under-resourced, or simply smaller by design?`});
+    }
+  }
+  if(date){
+    const t=trendByDate(rows,date,measure);
+    if(t.length>=2){
+      const first=t[0], last=t[t.length-1], ch=pct(last.v-first.v,Math.abs(first.v)||1);
+      const dir= ch>0?"rose":"fell";
+      out.push({type: ch<0?"warn":"good",tag:"Trend",h:`${measure} ${dir} ${Math.abs(ch)}% over the period`,
+        d:`From ${first.k} (${fmtFull(first.v)}) to ${last.k} (${fmtFull(last.v)}), ${measure} ${dir} ${Math.abs(ch)}%.`,
+        rec: ch<0? `The trend is negative — investigate the drivers behind the decline before it compounds.` : `Momentum is positive — identify what’s working and double down on it.`});
+      // biggest swing
+      let mx=0,mxk="";
+      for(let i=1;i<t.length;i++){ const d=t[i].v-t[i-1].v; if(Math.abs(d)>Math.abs(mx)){mx=d;mxk=t[i].k;} }
+      if(mxk) out.push({type:"plain",tag:"Biggest move",h:`Largest change landed in ${mxk}`,
+        d:`${mxk} saw the biggest single-period swing in ${measure}: ${mx>0?"+":""}${fmtFull(mx)}.`});
+    }
+  }
+  return out;
+}
+
+/* ---------- Q&A (built-in) ---------- */
+function findCol(q, schema, type){
+  const cands=type? schema.filter(c=>c.type===type):schema;
+  let best=null,bl=0;
+  cands.forEach(c=>{ const n=c.name.toLowerCase(); if(q.includes(n)&&n.length>bl){best=c.name;bl=n.length;} });
+  return best;
+}
+function answerQuery(q, rows, roles, schema){
+  const s=q.toLowerCase().trim();
+  const measure = findCol(s,schema,"number") || roles.measure;
+  const cat = findCol(s,schema,"category") || roles.category;
+  if(/how many|number of (rows|records|entries)|record count|row count/.test(s))
+    return {h:`${rows.length.toLocaleString()} records`, d:`Your dataset has ${rows.length.toLocaleString()} rows and ${schema.length} columns.`};
+  if(!measure) return null;
+  if(/\b(average|avg|mean)\b/.test(s))
+    return {h:`Average ${measure}: ${fmtFull(colAvg(rows,measure))}`, d:`The mean ${measure} across ${rows.length.toLocaleString()} records.`};
+  if(/\b(total|sum|overall|combined)\b/.test(s))
+    return {h:`Total ${measure}: ${fmtFull(colSum(rows,measure))}`, d:`Sum of ${measure} across ${rows.length.toLocaleString()} records.`};
+  if(/\b(top|best|highest|largest|leading|most)\b/.test(s) && cat){
+    const g=sumBy(rows,cat,measure); if(!g.length) return null;
+    const t=g[0];
+    return {h:`Top ${cat}: ${esc(t.k)}`, d:`${esc(t.k)} leads on ${measure} with ${fmtFull(t.v)} (${pct(t.v,colSum(rows,measure))}% of total). Next: ${g.slice(1,3).map(x=>esc(x.k)+" ("+fmtN(x.v)+")").join(", ")||"—"}.`};
+  }
+  if(/\b(bottom|worst|lowest|smallest|least)\b/.test(s) && cat){
+    const g=sumBy(rows,cat,measure); if(!g.length) return null;
+    const t=g[g.length-1];
+    return {h:`Lowest ${cat}: ${esc(t.k)}`, d:`${esc(t.k)} has the lowest ${measure} at ${fmtFull(t.v)} (${pct(t.v,colSum(rows,measure))}% of total).`};
+  }
+  if(/\b(trend|over time|growth|decline|increase|decrease|month|grow)\b/.test(s) && roles.date){
+    const t=trendByDate(rows,roles.date,measure); if(t.length<2) return null;
+    const f=t[0],l=t[t.length-1],ch=pct(l.v-f.v,Math.abs(f.v)||1);
+    return {h:`${measure} ${ch>=0?"up":"down"} ${Math.abs(ch)}%`, d:`From ${f.k} (${fmtFull(f.v)}) to ${l.k} (${fmtFull(l.v)}), ${measure} ${ch>=0?"rose":"fell"} ${Math.abs(ch)}%.`};
+  }
+  if((/\b(break ?down|by |per |split|compare|each)\b/.test(s)) && cat){
+    const g=sumBy(rows,cat,measure).slice(0,6);
+    return {h:`${measure} by ${cat}`, d:g.map(x=>`${esc(x.k)}: ${fmtFull(x.v)}`).join("  ·  ")};
+  }
+  return null;
+}
+
+/* ---------- summary for LLM ---------- */
+function dataSummary(){
+  const {measure,category,date}=state.roles; const rows=state.rows;
+  let s=`Dataset: ${state.fileName}. ${rows.length} rows, ${state.schema.length} columns.\n`;
+  s+=`Columns: ${state.schema.map(c=>c.name+" ("+c.type+")").join(", ")}.\n`;
+  if(measure){ s+=`Primary measure: ${measure}. Total=${fmtFull(colSum(rows,measure))}, Average=${fmtFull(colAvg(rows,measure))}.\n`; }
+  if(measure&&category){
+    const g=sumBy(rows,category,measure).slice(0,8);
+    s+=`${measure} by ${category}: ${g.map(x=>x.k+"="+fmtFull(x.v)).join(", ")}.\n`;
+  }
+  if(measure&&date){
+    const t=trendByDate(rows,date,measure);
+    if(t.length) s+=`${measure} over time (${date}): ${t.map(x=>x.k+"="+fmtN(x.v)).join(", ")}.\n`;
+  }
+  return s;
+}
+
+/* ============================================================
+   CHARTS (inline SVG, no dependencies)
+   ============================================================ */
+function lineChart(data, labels, opt={}){
+  const w=opt.w||540,h=opt.h||200,pad=34;
+  if(!data.length) return "<div class='note'>No data</div>";
+  const max=Math.max(...data)*1.08, min=Math.min(...data,0)*1;
+  const lo=Math.min(...data)*0.95;
+  const mn=opt.zero?0:lo, mx=max;
+  const X=i=>pad+i*(w-pad*1.4)/Math.max(1,data.length-1), Y=v=>h-pad-(v-mn)/((mx-mn)||1)*(h-pad*1.7);
+  let g=`<svg viewBox="0 0 ${w} ${h}" width="100%" preserveAspectRatio="xMidYMid meet">`;
+  for(let i=0;i<=3;i++){let y=pad*0.5+i*(h-pad*1.7)/3;g+=`<line x1="${pad}" y1="${y}" x2="${w-pad*0.4}" y2="${y}" stroke="#eef2f7"/>`}
+  const pts=data.map((v,i)=>X(i)+","+Y(v)).join(" ");
+  g+=`<path d="M${X(0)},${h-pad} L${pts.split(" ").join(" L")} L${X(data.length-1)},${h-pad} Z" fill="#13569E12"/>`;
+  g+=`<polyline points="${pts}" fill="none" stroke="#13569E" stroke-width="2.5"/>`;
+  data.forEach((v,i)=>g+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===data.length-1?4:2.4}" fill="#13569E"/>`);
+  const step=Math.ceil(labels.length/8);
+  labels.forEach((l,i)=>{ if(i%step===0||i===labels.length-1) g+=`<text x="${X(i)}" y="${h-9}" font-size="9" fill="#7e8a99" text-anchor="middle">${esc(l)}</text>`});
+  return g+"</svg>";
+}
+function hbar(items, opt={}){
+  if(!items.length) return "<div class='note'>No data</div>";
+  const w=opt.w||540,rowH=30,h=items.length*rowH+10,max=Math.max(...items.map(i=>Math.abs(i.v)))*1.15||1,lw=opt.lw||150;
+  let g=`<svg viewBox="0 0 ${w} ${h}" width="100%" preserveAspectRatio="xMidYMid meet">`;
+  items.forEach((it,i)=>{
+    const y=i*rowH+6, bw=Math.abs(it.v)/max*(w-lw-90), neg=it.v<0;
+    const lbl=esc(it.k).length>22?esc(it.k).slice(0,21)+"…":esc(it.k);
+    g+=`<text x="${lw-8}" y="${y+15}" font-size="11" fill="#3a4654" text-anchor="end">${lbl}</text>`;
+    g+=`<rect x="${lw}" y="${y+4}" width="${bw}" height="15" rx="3" fill="${neg?'#d1495b':(i===0?'#13569E':'#2E75B6')}"/>`;
+    g+=`<text x="${lw+bw+6}" y="${y+15}" font-size="10.5" fill="${neg?'#d1495b':'#3a4654'}" font-weight="bold">${fmtN(it.v)}</text>`;
+  });
+  return g+"</svg>";
+}
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function renderConfig(){
+  document.getElementById("fileName").textContent=state.fileName;
+  document.getElementById("fileMeta").textContent=`${state.rows.length.toLocaleString()} rows · ${state.schema.length} columns`;
+  const fill=(id,types,sel,allowNone)=>{
+    const el=document.getElementById(id); el.innerHTML="";
+    if(allowNone){const o=document.createElement("option");o.value="";o.textContent="(none)";el.appendChild(o);}
+    state.schema.filter(c=>!types||types.includes(c.type)).forEach(c=>{
+      const o=document.createElement("option");o.value=c.name;o.textContent=c.name;if(c.name===sel)o.selected=true;el.appendChild(o);
+    });
+    // if measure/category selectors should allow any column, include all as fallback
+  };
+  // Measure: prefer numbers but allow all
+  const mEl=document.getElementById("selMeasure"); mEl.innerHTML="";
+  state.schema.forEach(c=>{const o=document.createElement("option");o.value=c.name;o.textContent=c.name+(c.type!=="number"?" (text)":"");if(c.name===state.roles.measure)o.selected=true;mEl.appendChild(o);});
+  const cEl=document.getElementById("selCategory"); cEl.innerHTML="";
+  state.schema.forEach(c=>{const o=document.createElement("option");o.value=c.name;o.textContent=c.name;if(c.name===state.roles.category)o.selected=true;cEl.appendChild(o);});
+  fill("selDate",["date"],state.roles.date,true);
+}
+function renderDash(){
+  const {measure,category,date}=state.roles, rows=state.rows;
+  let h="";
+  // KPIs
+  const nums=state.schema.filter(c=>c.type==="number").slice(0,3);
+  h+=`<div class="kpis">`;
+  h+=`<div class="kpi"><div class="lbl">Records</div><div class="val">${rows.length.toLocaleString()}</div><div class="sub">${state.schema.length} columns</div></div>`;
+  if(measure){
+    h+=`<div class="kpi"><div class="lbl">Total ${esc(measure)}</div><div class="val">${fmtN(colSum(rows,measure))}</div><div class="sub">avg ${fmtN(colAvg(rows,measure))}</div></div>`;
+  }
+  if(category){
+    const g=sumBy(rows,category,measure||nums[0]?.name);
+    h+=`<div class="kpi"><div class="lbl">Distinct ${esc(category)}</div><div class="val">${new Set(rows.map(r=>r[category])).size}</div><div class="sub">top: ${g[0]?esc(String(g[0].k)).slice(0,16):"—"}</div></div>`;
+  }
+  if(date){
+    const t=trendByDate(rows,date,measure||nums[0]?.name);
+    const ch=t.length>=2?pct(t[t.length-1].v-t[0].v,Math.abs(t[0].v)||1):0;
+    h+=`<div class="kpi"><div class="lbl">Trend (${esc(date)})</div><div class="val" style="color:${ch<0?'#d1495b':'#1f9d6b'}">${ch>=0?'+':''}${ch}%</div><div class="sub">${t.length} periods</div></div>`;
+  } else if(measure){
+    h+=`<div class="kpi"><div class="lbl">Average ${esc(measure)}</div><div class="val">${fmtN(colAvg(rows,measure))}</div><div class="sub">per record</div></div>`;
+  }
+  h+=`</div>`;
+  // charts
+  h+=`<div class="cols">`;
+  if(date && measure){
+    const t=trendByDate(rows,date,measure);
+    h+=`<div class="card"><h3>${esc(measure)} over time</h3><div class="cap">by ${esc(date)}</div>${lineChart(t.map(x=>x.v),t.map(x=>x.k))}</div>`;
+  }
+  if(category && measure){
+    const g=sumBy(rows,category,measure).slice(0,10);
+    h+=`<div class="card ${date?'':'full'}"><h3>${esc(measure)} by ${esc(category)}</h3><div class="cap">top ${g.length}</div>${hbar(g)}</div>`;
+  }
+  if(!date && !category){
+    h+=`<div class="card full"><h3>Column summary</h3><div class="cap">numeric columns</div>${
+      nums.length? hbar(nums.map(c=>({k:c.name,v:colSum(rows,c.name)}))) : "<div class='note'>No numeric columns detected. Use the Measure selector or check your file.</div>"}</div>`;
+  }
+  h+=`</div>`;
+  document.getElementById("tab-dash").innerHTML=h;
+}
+function renderInsights(){
+  const ins=computeInsights(state.rows,state.roles);
+  let h=`<div style="margin-bottom:12px;color:#5A6470;font-size:12.5px">Bosla AI scanned ${state.rows.length.toLocaleString()} records and surfaced the findings below — computed directly from your data.</div>`;
+  ins.forEach(o=>{
+    const cls=o.type==="warn"?"warn":o.type==="good"?"good":"";
+    h+=`<div class="insight ${cls}">${o.tag?`<span class="tag">✦ ${esc(o.tag)}</span>`:""}<div class="h">${o.h}</div><div class="d">${o.d}</div>${o.rec?`<div class="rec"><b>Recommendation:</b> ${o.rec}</div>`:""}</div>`;
+  });
+  document.getElementById("tab-insights").innerHTML=h;
+}
+function renderData(){
+  const cols=state.schema.map(c=>c.name); const rows=state.rows.slice(0,200);
+  let h=`<div style="margin-bottom:10px;color:#5A6470;font-size:12.5px">Showing first ${rows.length.toLocaleString()} of ${state.rows.length.toLocaleString()} rows.</div><div class="tablewrap"><table><thead><tr>`;
+  cols.forEach(c=>{const t=state.schema.find(x=>x.name===c).type;h+=`<th class="${t==='number'?'num':''}">${esc(c)}</th>`;});
+  h+=`</tr></thead><tbody>`;
+  rows.forEach(r=>{ h+="<tr>"; cols.forEach(c=>{const t=state.schema.find(x=>x.name===c).type; let v=r[c]; if(v instanceof Date)v=monthKey(v); h+=`<td class="${t==='number'?'num':''}">${v==null?"":esc(v)}</td>`;}); h+="</tr>"; });
+  h+=`</tbody></table></div>`;
+  document.getElementById("tab-data").innerHTML=h;
+}
+function renderAsk(){
+  const sugg = buildSuggestions();
+  let h=`<div class="chat-wrap"><div class="chat">
+    <div class="chat-head"><svg width="17" height="17" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="#13569E" stroke-width="3"/><polygon points="20,8 24,20 20,18 16,20" fill="#d1495b"/></svg> Ask Bosla <span id="engineTag" style="margin-left:auto;font-size:11px;font-weight:normal;color:#5A6470">Engine: Built-in</span></div>
+    <div class="msgs" id="msgs"><div class="msg a"><div class="who">Bosla AI</div><div class="bubble">I’ve read <b>${esc(state.fileName)}</b> — ${state.rows.length.toLocaleString()} records. Ask me about totals, leaders, trends or breakdowns, or pick a question on the right.</div></div></div>
+    <div class="chat-in"><input id="q" placeholder="e.g. What is the total, or the top ${esc(state.roles.category||'category')}?"/><button id="send">Ask</button></div>
+  </div>
+  <div class="sugg"><div class="card"><h3 style="margin-bottom:8px">Try asking</h3>${sugg.map(q=>`<div class="q" data-q="${esc(q)}">${esc(q)}</div>`).join("")}</div>
+  <div class="note">Ask in plain language — Bosla AI answers from your data. When cloud AI is enabled, answers are generated; otherwise they’re computed instantly in your browser.</div></div></div>`;
+  document.getElementById("tab-ask").innerHTML=h;
+  bindAsk();
+  updateEngineTag();
+}
+function buildSuggestions(){
+  const {measure,category,date}=state.roles; const s=[];
+  if(measure) s.push(`What is the total ${measure}?`);
+  if(measure&&category) s.push(`Which ${category} has the highest ${measure}?`);
+  if(measure&&category) s.push(`Which ${category} is lowest?`);
+  if(measure&&date) s.push(`What is the trend in ${measure} over time?`);
+  if(measure&&category) s.push(`Break down ${measure} by ${category}`);
+  s.push(`How many records are there?`);
+  return s.slice(0,6);
+}
+
+/* ---------- tabs ---------- */
+function showTab(t){
+  state.tab=t;
+  document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("active",a.dataset.tab===t));
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.getElementById("tab-"+t).classList.add("active");
+  if(t==="dash")renderDash(); if(t==="insights")renderInsights(); if(t==="data")renderData(); if(t==="ask")renderAsk();
+}
+
+/* ============================================================
+   LOAD / EVENTS
+   ============================================================ */
+function loadRows(rows, name){
+  rows=rows.filter(r=>Object.values(r).some(v=>v!=null&&String(v).trim()!==""));
+  if(!rows.length){ alert("That file appears to be empty or unreadable."); return; }
+  state.rows=rows; state.fileName=name||"data";
+  state.schema=buildSchema(rows);
+  state.roles=pickRoles(state.schema,rows);
+  document.getElementById("uploadView").classList.add("hidden");
+  document.getElementById("analyzeView").classList.remove("hidden");
+  document.getElementById("newFileBtn").style.display="";
+  renderConfig();
+  showTab("dash");
+}
+function handleFile(file){
+  const name=file.name, lower=name.toLowerCase();
+  const reader=new FileReader();
+  if(/\.(csv|tsv|txt)$/.test(lower)){
+    reader.onload=e=>{ try{ loadRows(parseDelimited(e.target.result, lower.endsWith(".tsv")?"\t":","), name); }catch(err){ alert("Could not parse the file: "+err.message); } };
+    reader.readAsText(file);
+  } else if(/\.(xlsx|xls)$/.test(lower)){
+    if(typeof XLSX==="undefined"){ alert("Excel support needs the file 'xlsx.full.min.js' kept in the same folder as this tool. Either keep both files together, or save your spreadsheet as .CSV and upload that."); return; }
+    reader.onload=e=>{ try{
+      const wb=XLSX.read(e.target.result,{type:"array",cellDates:true});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const arr=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
+      loadRows(arr, name);
+    }catch(err){ alert("Could not read the Excel file: "+err.message); } };
+    reader.readAsArrayBuffer(file);
+  } else { alert("Unsupported file type. Please use .xlsx, .xls or .csv"); }
+}
+
+/* sample data */
+function sampleRows(){
+  const branches=[["Jeddah",1.0],["Riyadh",0.82],["Dammam",0.72],["Mecca",0.62],["Khobar",0.48]];
+  const cats=["Electronics","Apparel","Home","Grocery","Beauty"];
+  const months=["2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06"];
+  const out=[]; let seed=7;
+  const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+  months.forEach((m,mi)=>{
+    branches.forEach(([b,w])=>{
+      cats.forEach(c=>{
+        const base=120000*w*(0.7+rnd()*0.6)*(c==="Electronics"?1.6:c==="Grocery"?1.3:1);
+        const seasonal=1+(mi/11)*0.12 - (b==="Riyadh"&&mi>=10?0.18:0);
+        const rev=Math.round(base*seasonal/100)*100;
+        const cost=Math.round(rev*(0.62+rnd()*0.1));
+        out.push({Date:m+"-01", Branch:b, "Product Category":c, Revenue:rev, Cost:cost, Units:Math.round(rev/ (180+rnd()*120)) });
+      });
+    });
+  });
+  return out;
+}
+
+/* ---------- cloud AI backend ----------
+   The API endpoint that generates answers. For Azure Static Web Apps the
+   API lives at the same address under /api/ask, so this is pre-set below.
+   Leave empty to use built-in analytics only. See the publish guide.      */
+const BOSLA_AI_BACKEND = "";
+
+function backendURL(){
+  try{ return (window.localStorage && localStorage.getItem("bosla_backend")) || BOSLA_AI_BACKEND || ""; }
+  catch(e){ return BOSLA_AI_BACKEND || ""; }
+}
+function updateEngineTag(){
+  const cloud=!!backendURL();
+  const tag=document.getElementById("engineTag");
+  const lab=document.getElementById("aiLabel"), dot=document.getElementById("aiDot");
+  if(lab) lab.textContent = cloud ? "AI: Cloud" : "AI: Built-in";
+  if(dot) dot.className = "dot" + (cloud ? " green" : "");
+  if(tag) tag.textContent = cloud ? "Engine: Cloud AI" : "Engine: Built-in";
+}
+async function askCloud(question){
+  const r=await fetch(backendURL(),{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({question, summary:dataSummary()})});
+  if(!r.ok) throw new Error("backend "+r.status);
+  const j=await r.json();
+  return (j.answer||j.response||j.text||"").trim();
+}
+function bindAsk(){
+  const input=document.getElementById("q"), btn=document.getElementById("send");
+  const go=()=>{const t=input.value.trim();if(t){input.value="";handleAsk(t);}};
+  btn.onclick=go; input.onkeydown=e=>{if(e.key==="Enter")go();};
+  document.querySelectorAll("#tab-ask .sugg .q").forEach(q=>q.onclick=()=>handleAsk(q.dataset.q));
+}
+function addMsg(role,html){
+  const m=document.getElementById("msgs"); const d=document.createElement("div"); d.className="msg "+(role==="u"?"u":"a");
+  d.innerHTML=`<div class="who">${role==="u"?"You":"Bosla AI"}</div><div class="bubble">${html}</div>`;
+  m.appendChild(d); m.scrollTop=m.scrollHeight; return d;
+}
+async function handleAsk(q){
+  addMsg("u",esc(q));
+  const t=addMsg("a",`<span class="typing"><span></span><span></span><span></span></span>`);
+  if(backendURL()){
+    try{ const a=await askCloud(q);
+      if(a){ t.querySelector(".bubble").innerHTML=esc(a).replace(/\n/g,"<br>")+`<div class="note" style="margin-top:7px">⬤ Generated by Bosla AI on your data</div>`; return; }
+    }catch(e){ /* fall back to built-in analytics */ }
+  }
+  setTimeout(()=>{
+    const ans=answerQuery(q,state.rows,state.roles,state.schema);
+    if(ans) t.querySelector(".bubble").innerHTML=`<b>${ans.h}</b><br>${ans.d}`;
+    else t.querySelector(".bubble").innerHTML=`I can answer questions about totals, averages, the top or lowest ${esc(state.roles.category||"category")}, trends over time, and breakdowns of <b>${esc(state.roles.measure||"your measure")}</b>. Try one of the suggestions on the right.`;
+  },500);
+}
+
+/* ---------- wire up ---------- */
+const drop=document.getElementById("drop"), fileInput=document.getElementById("fileInput");
+drop.onclick=()=>fileInput.click();
+fileInput.onchange=e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); };
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>{ if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+document.getElementById("sampleBtn").onclick=()=>loadRows(sampleRows(),"Sample — Gulf Retail Group.csv");
+document.getElementById("newFileBtn").onclick=()=>{ document.getElementById("analyzeView").classList.add("hidden"); document.getElementById("uploadView").classList.remove("hidden"); document.getElementById("newFileBtn").style.display="none"; fileInput.value=""; };
+document.querySelectorAll("#tabs a").forEach(a=>a.onclick=()=>showTab(a.dataset.tab));
+document.getElementById("selMeasure").onchange=e=>{state.roles.measure=e.target.value;refresh();};
+document.getElementById("selCategory").onchange=e=>{state.roles.category=e.target.value;refresh();};
+document.getElementById("selDate").onchange=e=>{state.roles.date=e.target.value||null;refresh();};
+function refresh(){ if(state.tab==="dash")renderDash(); else if(state.tab==="insights")renderInsights(); else if(state.tab==="ask")renderAsk(); }
+updateEngineTag();
+</script>
+</body>
+</html>

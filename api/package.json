@@ -1,0 +1,6 @@
+{
+  "name": "bosla-ai-api",
+  "version": "1.0.0",
+  "description": "Bosla AI secure serverless proxy (Azure Functions)",
+  "main": "ask/index.js"
+}
